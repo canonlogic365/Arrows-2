@@ -1,4 +1,4 @@
-const C='pp-v1';const F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
+const C='pp-v2';const F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.includes('/pack/'))return;

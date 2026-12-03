@@ -20,7 +20,7 @@ with sync_playwright() as pw:
   b=pw.chromium.launch();ctx=b.new_context(viewport={'width':390,'height':780},device_scale_factor=2,has_touch=False);p=ctx.new_page()
   errs=[];p.on('pageerror',lambda e:errs.append(str(e)))
   p.goto(URL);p.wait_for_timeout(400)
-  check(p.locator('.gcard').count()==3,'hub shows 3 games')
+  check(p.locator('.gcard').count()==6,'hub shows 6 games')
   p.screenshot(path=f'{shots}/1_hub.png')
   # ---- Slide & Merge
   p.locator('.gcard').nth(0).click();p.wait_for_timeout(500)
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
   p.screenshot(path=f'{shots}/9_ap_win.png')
   p.click('#btnNext');p.wait_for_timeout(300)
   # ---- Arrow Escape
-  p.locator('.gcard').nth(2).click();p.wait_for_timeout(1500)
+  p.locator('.gcard',has_text='Arrow Escape').click();p.wait_for_timeout(1500)
   fr=p.frame_locator('#ae iframe');check(fr.locator('canvas').count()>=1,'Arrow Escape loads inside the pack')
   p.screenshot(path=f'{shots}/10_ae.png')
   p.click('#aeBack');p.wait_for_timeout(300);check(p.locator('#hub.on').count()==1,'back from Arrow Escape to hub')

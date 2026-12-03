@@ -1,7 +1,7 @@
 // ================= Puzzle Pack app =================
 const $=id=>document.getElementById(id);
 const KEY='pp_v1';
-const S=(()=>{try{return Object.assign({sm:{at:1,best:{}},ap:{at:1,best:{}},sound:true,seen:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{sm:{at:1,best:{}},ap:{at:1,best:{}},sound:true,seen:{}}}})();
+const S=(()=>{try{return Object.assign({sm:{at:1,best:{}},ap:{at:1,best:{}},cs:{at:1,best:{}},bd:{best:0,state:null},md:{best:0,top:0,state:null},sound:true,seen:{}},JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return{sm:{at:1,best:{}},ap:{at:1,best:{}},sound:true,seen:{}}}})();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ffd166" d="M12 2l3 6.9 7.5.6-5.7 4.9 1.8 7.3L12 17.8 5.4 21.7l1.8-7.3L1.5 9.5 9 8.9z"/></svg>';
 const GAMES={
@@ -29,13 +29,17 @@ const SND={slide:()=>tone(300,.07,'triangle',.05,420),
 // ---------------- hub ----------------
 function starsOf(k){return Object.values(S[k].best).reduce((a,b)=>a+b,0)}
 function aeLevel(){try{return JSON.parse(localStorage.getItem('ae_level'))||1}catch(e){return 1}}
+function card(c1,c2,icon,name,blurb,meta,isNew,onclick){const b=document.createElement('button');b.className='gcard';b.style.setProperty('--c1',c1);b.style.setProperty('--c2',c2);
+  b.innerHTML=`${isNew?'<span class="newtag">NEW</span>':''}<div class="ic">${icon}</div><div><h2>${name}</h2><p>${blurb}</p><div class="meta">${meta.map(m=>`<span>${m}</span>`).join('')}</div></div>`;
+  b.onclick=()=>{ac();onclick()};$('cards').appendChild(b);return b}
 function renderHub(){
-  $('totalStars').textContent=starsOf('sm')+starsOf('ap');
+  $('totalStars').textContent=starsOf('sm')+starsOf('ap')+(typeof extraStars==='function'?extraStars():0);
   const c=$('cards');c.innerHTML='';
   for(const k of ['sm','ap']){const G=GAMES[k],n=G.levels.length,done=Math.min(S[k].at-1,n);
     const b=document.createElement('button');b.className='gcard';b.style.setProperty('--c1',G.c1);b.style.setProperty('--c2',G.c2);
     b.innerHTML=`${S.seen[k]?'':'<span class="newtag">NEW</span>'}<div class="ic">${G.icon}</div><div><h2>${G.name}</h2><p>${G.blurb}</p><div class="meta"><span>Level ${Math.min(done+1,n)}/${n}</span><span>⭐ ${starsOf(k)}/${n*3}</span></div></div>`;
     b.onclick=()=>{ac();openGame(k,Math.min(S[k].at,n)-1)};c.appendChild(b)}
+  if(typeof extraCards==='function')extraCards();
   const a=document.createElement('button');a.className='gcard';a.style.setProperty('--c1','#13a89e');a.style.setProperty('--c2','#2d6cdf');
   a.innerHTML=`<div class="ic"><svg viewBox="0 0 48 48"><path d="M8 24h26m-8-8 8 8-8 8" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 8v32" stroke="#ffd166" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 7"/></svg></div><div><h2>Arrow Escape</h2><p>Clear the board by sliding every arrow out. The original!</p><div class="meta"><span>Level ${aeLevel()}</span></div></div>`;
   a.onclick=openAE;c.appendChild(a);
@@ -143,11 +147,17 @@ function win(){
   $('winMsg').textContent=`Moves ${moves} · Par ${par}`+(st<3?` · Beat par for ⭐⭐⭐`:'')+(last?'. You beat every level. More coming soon!':'');
   const ws=$('winStars');ws.innerHTML=STAR+STAR+STAR;
   $('btnNext').textContent=last?'Back to Puzzle Pack':'Next level';$('btnReplay').style.display=st<3?'':'none';
+  $('btnReplay').textContent='Replay for 3 stars';ws.style.display='';WIN={next:()=>{if(C.idx>=C.G.levels.length-1){show('hub');renderHub()}else loadLevel(C.idx+1)},again:()=>loadLevel(C.idx)};
   $('ovWin').classList.add('show');SND.win();buzz([20,40,20]);
   [...ws.children].forEach((s,i)=>setTimeout(()=>{if(i<st){s.classList.add('on');SND.tick()}},350+i*260));
 }
-$('btnNext').onclick=()=>{$('ovWin').classList.remove('show');if(C.idx>=C.G.levels.length-1){show('hub');renderHub()}else loadLevel(C.idx+1)};
-$('btnReplay').onclick=()=>{$('ovWin').classList.remove('show');loadLevel(C.idx)};
+let WIN={next:()=>{if(C.idx>=C.G.levels.length-1){show('hub');renderHub()}else loadLevel(C.idx+1)},again:()=>loadLevel(C.idx)};
+$('btnNext').onclick=()=>{$('ovWin').classList.remove('show');WIN.next()};
+$('btnReplay').onclick=()=>{$('ovWin').classList.remove('show');WIN.again()};
+function showWin(o){WIN=o;$('winTitle').textContent=o.title;$('winMsg').textContent=o.msg;const ws=$('winStars');ws.innerHTML=STAR+STAR+STAR;ws.style.display=o.stars==null?'none':'';
+  $('btnNext').textContent=o.nextLabel;$('btnReplay').textContent=o.againLabel||'Replay for 3 stars';$('btnReplay').style.display=o.showAgain?'':'none';
+  $('ovWin').classList.add('show');SND.win();buzz([20,40,20]);
+  if(o.stars!=null)[...ws.children].forEach((s,i)=>setTimeout(()=>{if(i<o.stars){s.classList.add('on');SND.tick()}},350+i*260))}
 $('btnUndo').onclick=()=>{if(C.busy||!C.hist.length)return;const h=C.hist.pop();C.g=h.g;C.moves=h.moves;C.won=false;
   for(const d of C.divs.values())d.remove();C.divs.clear();renderTiles(true);updInfo();SND.tick();$('gTip').textContent=''};
 $('btnRestart').onclick=()=>{if(C.busy)return;loadLevel(C.idx);SND.tick()};
@@ -157,18 +167,24 @@ $('btnHint').onclick=()=>{if(C.busy||C.won)return;$('gTip').textContent='Thinkin
       $('gTip').textContent=`Try this tile. ${p.length} move${p.length>1?'s':''} to clear from here.`}
     else if(p===null){$('gTip').textContent='This board can’t be cleared from here. Undo a few moves.';toast('Undo time','#8fb8ff',true)}
     else $('gTip').textContent='Too tricky to work out from here. Try Undo or Restart.';},30)};
-function sndIcon(){$('btnSound').classList.toggle('off',!S.sound)}
+function sndIcon(){document.querySelectorAll('.sndBtn').forEach(b=>b.classList.toggle('off',!S.sound))}
+document.querySelectorAll('.sndBtn').forEach(b=>b.onclick=()=>{S.sound=!S.sound;save();sndIcon();SND.tick()});
 $('btnSound').onclick=()=>{S.sound=!S.sound;save();sndIcon();SND.tick()};
 $('btnBack').onclick=()=>{show('hub');renderHub()};
-function howTo(){$('howTitle').textContent=C.G.name;$('howBody').innerHTML=C.G.how.map(([e,t])=>`<div><b>${e}</b><span>${t}</span></div>`).join('');$('ovHow').classList.add('show')}
+document.querySelectorAll('.toHub').forEach(b=>b.onclick=()=>{show('hub');renderHub()});
+function howTo(){showHow(C.G.name,C.G.how)}
+function showHow(name,how){$('howTitle').textContent=name;$('howBody').innerHTML=how.map(([e,t])=>`<div><b>${e}</b><span>${t}</span></div>`).join('');$('ovHow').classList.add('show')}
 $('btnHowGo').onclick=()=>$('ovHow').classList.remove('show');
-$('btnHow').onclick=()=>{$('ovLv').classList.remove('show');howTo()};
-$('btnLevels').onclick=()=>{const g=$('lvGrid');g.innerHTML='';const n=C.G.levels.length;
-  for(let i=0;i<n;i++){const b=document.createElement('button');const st=S[C.k].best[i+1]||0;
-    b.className='lv'+(i===C.idx?' cur':'')+(i+1>S[C.k].at?' lock':'');b.innerHTML=`${i+1}<small>${'★'.repeat(st)}</small>`;
-    b.onclick=()=>{$('ovLv').classList.remove('show');loadLevel(i)};g.appendChild(b)}
-  $('ovLv').classList.add('show')};
+$('btnHow').onclick=()=>{$('ovLv').classList.remove('show');LVHOW()};
+let LVHOW=()=>howTo();
+function levelPicker(k,n,cur,pick,how){LVHOW=how;const g=$('lvGrid');g.innerHTML='';
+  for(let i=0;i<n;i++){const b=document.createElement('button');const st=S[k].best[i+1]||0;
+    b.className='lv'+(i===cur?' cur':'')+(i+1>S[k].at?' lock':'');b.innerHTML=`${i+1}<small>${'★'.repeat(st)}</small>`;
+    b.onclick=()=>{$('ovLv').classList.remove('show');pick(i)};g.appendChild(b)}
+  $('ovLv').classList.add('show')}
+$('btnLevels').onclick=()=>levelPicker(C.k,C.G.levels.length,C.idx,loadLevel,howTo);
 $('btnLvClose').onclick=()=>$('ovLv').classList.remove('show');
 window.addEventListener('resize',()=>{if(C&&$('game').classList.contains('on')){for(const d of C.divs.values())d.remove();buildBoard()}});
+/*GAMES2*/
 sndIcon();renderHub();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

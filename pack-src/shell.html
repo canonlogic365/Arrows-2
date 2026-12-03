@@ -78,6 +78,49 @@ button{font-family:inherit;color:inherit}
 .burst{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:5}
 .gfoot{display:flex;justify-content:center;gap:12px;padding:8px 14px 16px}
 .tip{text-align:center;color:var(--mute);font-size:12px;min-height:16px;padding:0 20px}
+/* ---------- shared for new games ---------- */
+.stage2{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+.pill.best{font-size:12px}
+.ghead .pill.best{min-width:56px;text-align:center}
+/* color sort */
+#csBoard{flex-wrap:wrap;align-content:center;gap:var(--tg,14px) 10px;padding:0 10px}
+.tube{position:relative;border-radius:0 0 22px 22px;border:3px solid rgba(255,255,255,.28);border-top:0;background:rgba(255,255,255,.04);cursor:pointer;
+  transition:transform .2s cubic-bezier(.3,1.5,.5,1),border-color .2s;overflow:hidden;flex:none}
+.tube:before{content:"";position:absolute;top:0;left:-6px;right:-6px;height:3px;background:rgba(255,255,255,.35);border-radius:3px}
+.tube.sel{transform:translateY(-16px);border-color:#fff}
+.tube.done{border-color:#ffd166;box-shadow:0 0 18px #ffd16655}
+.tube.no{animation:bump .3s}
+.seg{position:absolute;left:0;right:0;transition:bottom .25s,opacity .2s}
+.seg.in{animation:segin .3s}
+@keyframes segin{from{opacity:0;transform:scaleY(.3)}}
+.seg:after{content:"";position:absolute;left:12%;top:18%;width:14%;height:45%;border-radius:6px;background:rgba(255,255,255,.28)}
+/* block drop */
+#bdBoard{position:relative;border-radius:16px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);touch-action:none}
+.bc{position:absolute;border-radius:6px;background:rgba(255,255,255,.045)}
+.bc.f{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35)}
+.bc.gh{opacity:.5}
+.bc.clr{animation:clr .45s forwards}
+.bc.hl{filter:brightness(1.35)}
+@keyframes clr{0%{transform:scale(1);filter:brightness(2)}100%{transform:scale(.2);opacity:0}}
+#bdTray{display:flex;justify-content:space-around;align-items:center;height:118px;padding:0 10px;touch-action:none}
+.slot{width:31%;height:100%;display:flex;align-items:center;justify-content:center}
+.pc{position:relative;touch-action:none;cursor:grab;transition:transform .15s,opacity .2s}
+.pc.no{opacity:.3}
+.pc i{position:absolute;border-radius:4px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35)}
+.drag{position:fixed;left:0;top:0;pointer-events:none;z-index:8}
+.drag i{position:absolute;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35)}
+/* merge drop */
+.mdnext{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0 0;color:var(--mute);font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.mdt{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:18px;color:#1b1d33;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.35)}
+.mdt.small{width:34px;height:34px;font-size:14px;opacity:.85}
+#mdBoard{position:relative;border-radius:18px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);overflow:hidden;cursor:pointer}
+.mcol{position:absolute;top:0;bottom:0;border-radius:12px;transition:background .15s}
+.mcol:nth-child(odd){background:rgba(255,255,255,.02)}
+.mcol.hov{background:rgba(255,255,255,.08)}
+.mt{position:absolute;left:0;top:0;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#1b1d33;
+  transition:transform .17s cubic-bezier(.3,.9,.4,1),opacity .17s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.35),0 5px 12px rgba(0,0,0,.3)}
+.mt span{display:inline-block}
+.mt.pop span{animation:npop .3s}
 /* ---------- OVERLAY ---------- */
 .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,8,18,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   opacity:0;pointer-events:none;transition:opacity .3s;z-index:10}
@@ -135,8 +178,31 @@ button{font-family:inherit;color:inherit}
     <button class="btn" id="btnUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
     <button class="btn" id="btnRestart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
     <button class="btn" id="btnHint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint</button>
-    <button class="btn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+    <button class="btn sndBtn" id="btnSound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button>
   </div>
+</div>
+<!-- COLOR SORT -->
+<div class="screen" id="cs">
+  <div class="ghead"><button class="btn toHub" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="gtitle"><small>Color Sort</small><b>Level <span id="csLvl">1</span></b></div>
+  <button class="btn" id="csLevels" aria-label="Levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button></div>
+  <div class="info"><span class="pill" id="csMoves">Moves 0</span></div>
+  <div class="stage2" id="csBoard"></div>
+  <div class="tip" id="csTip"></div>
+  <div class="gfoot"><button class="btn" id="csUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button><button class="btn" id="csRestart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button><button class="btn" id="csAdd">+ Tube</button><button class="btn sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>
+</div>
+<!-- BLOCK DROP -->
+<div class="screen" id="bd">
+  <div class="ghead"><button class="btn toHub" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="gtitle"><small>Block Drop</small><b id="bdScore">0</b></div><div class="pill best" id="bdBest">Best 0</div></div>
+  <div class="stage2" id="bdStage"><div id="bdBoard"></div></div>
+  <div id="bdTray"></div>
+  <div class="gfoot"><button class="btn" id="bdNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>New game</button><button class="btn sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>
+</div>
+<!-- MERGE DROP -->
+<div class="screen" id="md">
+  <div class="ghead"><button class="btn toHub" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="gtitle"><small>Merge Drop</small><b id="mdScore">0</b></div><div class="pill best" id="mdBest">Best 0</div></div>
+  <div class="mdnext"><span>Now</span><div id="mdCur" class="mdt"></div><span>Next</span><div id="mdNext" class="mdt small"></div></div>
+  <div class="stage2" id="mdStage"><div id="mdBoard"></div></div>
+  <div class="gfoot"><button class="btn" id="mdNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>New game</button><button class="btn sndBtn" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>
 </div>
 <!-- ARROW ESCAPE -->
 <div class="screen" id="ae"><button class="btn" id="aeBack">‹ Puzzle Pack</button></div>
