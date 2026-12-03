@@ -82,7 +82,7 @@ with sync_playwright() as pw:
   p.screenshot(path=f'{shots}/md.png')
   p.evaluate("let v=4;MD.g=MD.g.map((c,x)=>Array.from({length:7},(_,y)=>({id:1000+x*10+y,v:Math.pow(2,2+((x+y)%5))})));MD.cur=2;mdLayout()")
   p.mouse.click(cb['x']+cw*0.5,cb['y']+cb['height']/2);p.wait_for_timeout(300)
-  p.evaluate("(async()=>{MD.g[4][6].v=2;MD.cur=2;await mdDrop(4)})()");p.wait_for_timeout(1500)
+  p.evaluate("(async()=>{MD.g[4][6].v=2;MD.cur=2;MD.next=2;await mdDrop(4)})()");p.wait_for_timeout(1500)
   check(p.locator('#ovWin.show').count()==1 or p.evaluate("MD.over"),'MD game over when board full')
   p.screenshot(path=f'{shots}/md_over.png')
   check(not errs,'no page errors '+'; '.join(errs[:3]))
