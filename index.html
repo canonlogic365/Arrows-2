@@ -68,6 +68,26 @@
   .skin canvas{width:100%;height:84px;display:block}
   .skin b{font-size:14px}
   .skin.sel{box-shadow:inset 0 0 0 2px #2ee6d6,0 0 22px rgba(46,230,214,.35)}
+  /* ---- Black & White style ---- */
+  body.mono,body.mono.legend{background:#f3f2ee;color:#16161a}
+  body.mono .lvl small{color:#77767a;text-shadow:none}
+  body.mono .btn{background:rgba(0,0,0,.06);color:#16161a;box-shadow:none}
+  body.mono .progress{background:rgba(0,0,0,.08)}
+  body.mono .progress i{background:#16161a;box-shadow:none}
+  body.mono .overlay{background:rgba(243,242,238,.55)}
+  body.mono .card{background:#fff;color:#16161a;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+  body.mono .card h1{background:none;color:#16161a;-webkit-text-fill-color:#16161a}
+  body.mono .card p,body.mono .mode .txt span{color:#6b6a70}
+  body.mono .mode{background:rgba(0,0,0,.04);box-shadow:none}
+  body.mono .mode.legendary{background:rgba(0,0,0,.04);box-shadow:inset 0 0 0 2px #16161a}
+  body.mono .mode.legendary b{color:#16161a}
+  body.mono .step button{background:rgba(0,0,0,.07);color:#16161a}
+  body.mono .big{background:#16161a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  body.mono .link{background:none;color:#6b6a70}
+  body.mono .skin{background:rgba(0,0,0,.04)}
+  body.mono .skin.sel{box-shadow:inset 0 0 0 2px #16161a}
+  body.mono .toast{text-shadow:none}
+  body.mono .stars svg.on{filter:none}
   .toast{position:fixed;left:50%;top:16%;transform:translate(-50%,0);font-weight:900;font-size:32px;white-space:nowrap;pointer-events:none;opacity:0;z-index:4;text-shadow:0 0 20px currentColor}
   .toast.go{animation:toast 1.3s ease-out forwards}
   @keyframes toast{0%{opacity:0;transform:translate(-50%,20px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
@@ -96,11 +116,11 @@
   <div class="title-logo">🏹</div>
   <h1>Arrow Escape</h1>
   <p>Tap an arrow and it slides out the way it points. Hit another one and you lose a heart.</p>
-  <div class="mode" id="mClassic"><div class="ico">✨</div><div class="txt"><b>Classic</b><span>Every 3rd level is a picture</span></div>
+  <div class="mode" id="mClassic"><div class="ico">✨</div><div class="txt"><b>Normal</b><span>Every 3rd level is a picture</span></div>
     <div class="step"><button data-m="classic" data-d="-1">‹</button><em id="cLvl">1</em><button data-m="classic" data-d="1">›</button></div></div>
   <div class="mode legendary" id="mLegend"><div class="ico">👑</div><div class="txt"><b>Legendary</b><span>Huge packed boards · long tangled arrows · no free hints</span></div>
     <div class="step"><button data-m="legend" data-d="-1">‹</button><em id="lLvl">1</em><button data-m="legend" data-d="1">›</button></div></div>
-  <div class="row"><button class="btn" id="btnSkins2">🎨 Skins</button></div>
+  <div class="row"><button class="btn" id="btnSkins2">🎨 Skins</button><button class="btn" id="btnMono">◐ Black &amp; White</button></div>
 </div></div>
 
 <div class="overlay" id="ovSkins"><div class="card">
@@ -262,14 +282,18 @@ function genLevel(mode,n){
   let gw,gh,allowed,pic=null;
   if(isPic){
     pic=PICS[(Math.floor(n/(legend?2:3))-1+PICS.length)%PICS.length];
-    gh=pic.m.length; gw=Math.max(...pic.m.map(s=>s.length));
-    allowed=(x,y)=>pic.m[y][x]==='X';
+    const mh=pic.m.length, mw=Math.max(...pic.m.map(s=>s.length));
+    if(legend){ // blow pictures up so they're packed with way more arrows
+      const sc=Math.min(20/mw,20/mh,1.45); gw=Math.round(mw*sc); gh=Math.round(mh*sc);
+      allowed=(x,y)=>(pic.m[Math.floor(y*mh/gh)]||'')[Math.floor(x*mw/gw)]==='X';
+    } else { gh=mh; gw=mw; allowed=(x,y)=>pic.m[y][x]==='X'; }
   } else {
-    const s=legend? Math.min(12+Math.floor((n-1)/3),16) : Math.min(5+Math.floor((n-1)/2),12);
+    const s=legend? Math.min(14+Math.floor((n-1)/2),20) : Math.min(5+Math.floor((n-1)/2),12);
     gw=gh=s; allowed=()=>true;
   }
-  const maxLen= legend? Math.min(6+Math.floor(n/3),14) : Math.min(3+Math.floor(n/2),9);
-  const K= legend? 14 : Math.min(1+Math.floor(n/8),6);          // candidates per placement: more = more tangled
+  const maxLen= legend? Math.min(5+Math.floor(n/8),8) : Math.min(3+Math.floor(n/2),9);
+  const K= legend? 16 : Math.min(1+Math.floor(n/8),6);          // candidates per placement: more = more tangled
+  const straight= legend? 0 : 2;                                  // legendary arrows twist instead of running straight
   const inB=(x,y)=>x>=0&&y>=0&&x<gw&&y<gh;
   const ok=(x,y)=>inB(x,y)&&allowed(x,y);
   const occ=Array.from({length:gh},()=>Array(gw).fill(-1));
@@ -286,10 +310,10 @@ function genLevel(mode,n){
     const bx=hx-dx,by=hy-dy;
     if(free(bx,by)){
       cells.push([bx,by]); used.add(bx+','+by);
-      const want=2+Math.floor(r()*(maxLen-1)); let pd=d;
+      const want=(legend?3:2)+Math.floor(r()*(maxLen-(legend?2:1))); let pd=d;
       while(cells.length<want){
         const [cx,cy]=cells[cells.length-1]; const o=[];
-        for(let k=0;k<4;k++){const nx=cx-DIRS[k][0],ny=cy-DIRS[k][1]; if(free(nx,ny)){o.push(k); if(k===pd){o.push(k,k)}}}
+        for(let k=0;k<4;k++){const nx=cx-DIRS[k][0],ny=cy-DIRS[k][1]; if(free(nx,ny)){o.push(k); if(k===pd){for(let q=0;q<straight;q++)o.push(k)} else if(!straight){o.push(k)}}}
         if(!o.length)break; const k=o[Math.floor(r()*o.length)];
         const nx=cx-DIRS[k][0],ny=cy-DIRS[k][1]; cells.push([nx,ny]); used.add(nx+','+ny); pd=k;
       }
@@ -484,8 +508,22 @@ const SKINS={
     g.restore();
   }},
 };
+SKINS.mono={name:'Black & White',draw(g,P,dir,c,lw,al){
+  g.lineCap='round';g.lineJoin='round';poly(g,P);g.strokeStyle=rgba(c,al);g.lineWidth=lw*.72;g.stroke();
+  const [hx,hy]=P[P.length-1],[dx,dy]=DIRS[dir],hs=lw*1.15;
+  g.fillStyle=rgba(c,al);g.save();g.translate(hx+dx*lw*.3,hy+dy*lw*.3);g.rotate(Math.atan2(dy,dx));
+  g.beginPath();g.moveTo(hs,0);g.lineTo(-hs*.6,-hs*.78);g.lineTo(-hs*.6,hs*.78);g.closePath();g.fill();g.restore();
+}};
 const SKIN_KEYS=Object.keys(SKINS);
+const INK=[22,22,26];
 let skin=store.get('skin','arrow'); if(!SKINS[skin])skin='arrow';
+let lastNeon=store.get('lastNeon','arrow');
+const isMono=()=>skin==='mono';
+const fx=c=>isMono()?[40,40,46]:c;
+function applySkin(k){skin=k;store.set('skin',k);if(k!=='mono'){lastNeon=k;store.set('lastNeon',k)}
+  document.body.classList.toggle('mono',k==='mono');
+  document.querySelectorAll('.skin').forEach(x=>x.classList.toggle('sel',x.dataset.k===k));
+  const mb=document.getElementById('btnMono'); if(mb)mb.textContent=k==='mono'?'✨ Neon':'◐ Black & White';}
 
 // ================= state =================
 const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
@@ -513,7 +551,7 @@ function startLevel(m,n){
   document.getElementById('lvlNum').textContent=n;
   renderHearts(); updateHUD(); layout();
   L.arrows.forEach((a,i)=>a.intro=-(i*Math.min(.025,1.2/L.arrows.length)));
-  if(L.pic) setTimeout(()=>toast(L.pic.emoji+' '+L.pic.name,L.pic.pal[0]),250);
+  if(L.pic) setTimeout(()=>toast(L.pic.emoji+' '+L.pic.name,fx(L.pic.pal[0])),250);
 }
 function renderHearts(lostIdx){
   const h=document.getElementById('hearts'); h.innerHTML='';
@@ -569,8 +607,8 @@ function tapArrow(a){
     a.anim={leaving:true,t:0,dist:ext,path:extPath(a,ext),len,edge:info.edge};
     const now=performance.now(); combo=(now-lastClear<1400)?combo+1:0; lastClear=now;
     sfx.go(combo); buzz(12);
-    if(combo>=2)toast(['Nice!','Great!','Combo x'+(combo+1)+'!','On fire! 🔥','Unstoppable! ⚡'][Math.min(combo-2,4)],a.color);
-    const [px,py]=cc(...a.cells[a.cells.length-1]); rings.push({x:px,y:py,r:cell*.3,life:1,c:a.color});
+    if(combo>=2)toast(['Nice!','Great!','Combo x'+(combo+1)+'!','On fire! 🔥','Unstoppable! ⚡'][Math.min(combo-2,4)],fx(a.color));
+    const [px,py]=cc(...a.cells[a.cells.length-1]); rings.push({x:px,y:py,r:cell*.3,life:1,c:fx(a.color)});
   } else {
     a.anim={leaving:false,t:0,dist:info.free+.42,path:extPath(a,info.free+1),len,blocker:info.blocker,bx:info.bx,by:info.by,hit:false};
   }
@@ -584,7 +622,7 @@ function onBump(a){
 }
 function onExit(a){
   const [hx,hy]=a.cells[a.cells.length-1],[dx,dy]=DIRS[a.dir],e=a.anim.edge;
-  const [px,py]=cc(hx+dx*(e+.5),hy+dy*(e+.5)); burst(px,py,a.color,14,1.4);
+  const [px,py]=cc(hx+dx*(e+.5),hy+dy*(e+.5)); burst(px,py,fx(a.color),14,1.4);
   a.alive=false; a.anim=null; updateHUD();
   if(L.arrows.every(x=>!x.alive))win();
 }
@@ -592,7 +630,7 @@ function onExit(a){
 // ================= effects =================
 function burst(x,y,c,n=18,sp=1){for(let i=0;i<n;i++){const ang=Math.random()*Math.PI*2,v=(1+Math.random()*3)*sp;
   parts.push({x,y,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,life:1,dec:.015+Math.random()*.02,s:2+Math.random()*3,c,g:.04})}}
-function confetti(){const pal=L.pic?L.pic.pal.concat(PALETTE.slice(0,3)):PALETTE;
+function confetti(){const pal=isMono()?[[20,20,24],[90,90,96],[150,150,156],[255,77,109]]:L.pic?L.pic.pal.concat(PALETTE.slice(0,3)):PALETTE;
   for(let i=0;i<160;i++){const c=pal[i%pal.length];
   parts.push({x:W/2+(Math.random()-.5)*W*.3,y:H*.55,vx:(Math.random()-.5)*14,vy:-6-Math.random()*12,life:1,dec:.006+Math.random()*.006,s:4+Math.random()*5,c,g:.28,rect:true,rot:Math.random()*6,vr:(Math.random()-.5)*.4})}}
 function toast(txt,c){const t=document.getElementById('toast');t.textContent=txt;t.style.color=rgba(c,1);t.classList.remove('go');void t.offsetWidth;t.classList.add('go')}
@@ -656,8 +694,8 @@ let skinsReturn='ovStart'; const previews=[];
     const d=document.createElement('div');d.className='skin'+(k===skin?' sel':'');d.dataset.k=k;
     const c=document.createElement('canvas');const b=document.createElement('b');b.textContent=SKINS[k].name;
     d.appendChild(c);d.appendChild(b);grid.appendChild(d);
-    previews.push({k,c,color:PALETTE[[0,6,1,3,2][i%5]]});
-    d.onclick=()=>{skin=k;store.set('skin',k);sfx.tap();grid.querySelectorAll('.skin').forEach(x=>x.classList.toggle('sel',x.dataset.k===k))};
+    previews.push({k,c,color:k==='mono'?INK:PALETTE[[0,6,1,3,2][i%5]]});
+    d.onclick=()=>{applySkin(k);sfx.tap()};
   });
 })();
 function openSkins(from){skinsReturn=from;show('ovSkins')}
@@ -673,6 +711,7 @@ function drawPreviews(t){
     const g=p.c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,r.width,r.height);
     const s=Math.min(r.width/5,r.height/2.6),x0=r.width/2-s*1.6,y0=r.height/2+s*.45;
     const P=[[x0,y0],[x0+s*1.6,y0],[x0+s*1.6,y0-s*.9],[x0+s*3,y0-s*.9]];
+    if(p.k==='mono'&&!isMono()){g.fillStyle='#f3f2ee';g.beginPath();g.roundRect?g.roundRect(4,4,r.width-8,r.height-8,12):g.rect(4,4,r.width-8,r.height-8);g.fill()}
     SKINS[p.k].draw(g,P,0,p.color,s*.26,1,t,false);
   }
 }
@@ -680,7 +719,7 @@ function drawPreviews(t){
 // ================= render =================
 function drawBody(a,P,alpha,lwMul,moving){
   const lw=cell*.26*lwMul; if(!(lw>.5))return;
-  SKINS[skin].draw(ctx,P,a.dir,a.color,lw,alpha,clock+a.phase,moving);
+  SKINS[skin].draw(ctx,P,a.dir,isMono()?INK:a.color,lw,alpha,clock+a.phase,moving);
   if(a.flash>0)SKINS[skin].draw(ctx,P,a.dir,[255,77,109],lw,a.flash,clock+a.phase,moving);
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
 }
@@ -693,18 +732,20 @@ function frame(now){
     let sx=0;if(shakeT>0){shakeT=Math.max(0,shakeT-dt*3);sx=Math.sin(now/18)*6*shakeT}
     ctx.translate(sx,0);
     // board plate
-    if(!L.pic){ctx.fillStyle='rgba(255,255,255,.025)';roundRect(ox-10,oy-10,cell*L.gw+20,cell*L.gh+20,Math.min(cell*.5,22));ctx.fill();
-      ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.stroke();}
+    const mono=isMono();
+    if(!L.pic){ctx.fillStyle=mono?'rgba(0,0,0,.03)':'rgba(255,255,255,.025)';roundRect(ox-10,oy-10,cell*L.gw+20,cell*L.gh+20,Math.min(cell*.5,22));ctx.fill();
+      ctx.strokeStyle=mono?'rgba(0,0,0,.08)':'rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.stroke();}
     // picture silhouette glow + dots
     for(let y=0;y<L.gh;y++)for(let x=0;x<L.gw;x++){
       if(!L.allowed(x,y))continue; const [px,py]=cc(x,y);
-      if(L.pic){ctx.fillStyle=rgba(L.pic.pal[0],.045);ctx.fillRect(px-cell/2,py-cell/2,cell+.5,cell+.5)}
-      const tw=.07+.05*Math.sin(clock*1.6+(x+y)*.6);ctx.fillStyle=`rgba(180,190,255,${tw})`;ctx.beginPath();ctx.arc(px,py,cell*.06,0,7);ctx.fill();
+      if(L.pic){ctx.fillStyle=mono?'rgba(0,0,0,.045)':rgba(L.pic.pal[0],.045);ctx.fillRect(px-cell/2,py-cell/2,cell+.5,cell+.5)}
+      const tw=.07+.05*Math.sin(clock*1.6+(x+y)*.6);ctx.fillStyle=mono?`rgba(0,0,0,${tw*1.4})`:`rgba(180,190,255,${tw})`;ctx.beginPath();ctx.arc(px,py,cell*.06,0,7);ctx.fill();
     }
     // hint ray
     for(const a of L.arrows){if(!a.alive||!a.hint)continue;
       const [hx,hy]=a.cells[a.cells.length-1],[dx,dy]=DIRS[a.dir],[x0,y0]=cc(hx,hy),far=cc(hx+dx*Math.max(L.gw,L.gh),hy+dy*Math.max(L.gw,L.gh));
-      const g=ctx.createLinearGradient(x0,y0,far[0],far[1]);g.addColorStop(0,'rgba(255,209,102,.55)');g.addColorStop(1,'rgba(255,209,102,0)');
+      const hc=mono?'0,0,0':'255,209,102';
+      const g=ctx.createLinearGradient(x0,y0,far[0],far[1]);g.addColorStop(0,`rgba(${hc},.4)`);g.addColorStop(1,`rgba(${hc},0)`);
       ctx.strokeStyle=g;ctx.lineWidth=cell*.5;ctx.lineCap='round';ctx.setLineDash([cell*.15,cell*.35]);ctx.lineDashOffset=-now/30;
       ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(far[0],far[1]);ctx.stroke();ctx.setLineDash([]);}
     // arrows (idle first, moving on top)
@@ -717,7 +758,7 @@ function frame(now){
       if(a.anim){const A=a.anim;moving=true;
         if(A.leaving){
           A.t+=dt*(11+A.t*1.4); const s=Math.min(A.t,A.dist); pts=sub(A.path,s,s+A.len);
-          const hd=pts[pts.length-1],[px,py]=cc(hd[0],hd[1]); trails.push({x:px,y:py,life:1,c:a.color,s:cell*.12});
+          const hd=pts[pts.length-1],[px,py]=cc(hd[0],hd[1]); trails.push({x:px,y:py,life:1,c:fx(a.color),s:cell*.12});
           alpha=Math.max(0,Math.min(1,(A.dist-A.t)/2.5));
           if(A.t>=A.dist){onExit(a);continue}
         } else {
@@ -731,9 +772,9 @@ function frame(now){
     }
     ctx.restore();
   }
-  ctx.globalCompositeOperation='lighter';
+  ctx.globalCompositeOperation=isMono()?'source-over':'lighter';
   for(let i=trails.length-1;i>=0;i--){const t=trails[i];t.life-=dt*3.2;if(t.life<=0){trails.splice(i,1);continue}
-    ctx.fillStyle=rgba(t.c,t.life*.45);ctx.beginPath();ctx.arc(t.x,t.y,t.s*t.life,0,7);ctx.fill()}
+    ctx.fillStyle=rgba(t.c,t.life*(isMono()?.18:.45));ctx.beginPath();ctx.arc(t.x,t.y,t.s*t.life,0,7);ctx.fill()}
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.life-=dt*2.4;r.r+=dt*cell*4;if(r.life<=0){rings.splice(i,1);continue}
     ctx.strokeStyle=rgba(r.c,r.life);ctx.lineWidth=3*r.life;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,7);ctx.stroke()}
   ctx.globalCompositeOperation='source-over';
@@ -747,7 +788,9 @@ function frame(now){
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function easeBack(t){const c=1.7;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}
 
-window.__ae={get L(){return L},tapArrow,rayInfo,genLevel,startLevel,setSkin:k=>{skin=k}};
+document.getElementById('btnMono').onclick=()=>{sfx.tap();applySkin(isMono()?lastNeon:'mono')};
+applySkin(skin);
+window.__ae={get L(){return L},tapArrow,rayInfo,genLevel,startLevel,setSkin:applySkin};
 startLevel(mode,lv[mode]); paintMenu(); show('ovStart');
 requestAnimationFrame(frame);
 })();
